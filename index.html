@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 前沿雷达</title>
+<style>
+:root{color-scheme:dark;--bg:#101419;--panel:#181f27;--line:#29333d;--text:#edf1f5;--muted:#a7b3c0;--accent:#87e0bf;--glow:#243b37}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}a{color:inherit;text-decoration:none}button,input,select{font:inherit}button,select{cursor:pointer}button,input,select{border:1px solid var(--line);border-radius:9px;background:#141a21;color:var(--text);padding:9px 13px}button:hover,a:hover{color:var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.layout{max-width:1440px;margin:auto;display:grid;grid-template-columns:245px minmax(0,1fr);min-height:100vh}aside{border-right:1px solid var(--line);padding:30px 20px;background:#12171d}nav{position:sticky;top:30px}.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:19px;margin:0 8px 34px}.mark{display:grid;place-items:center;width:36px;height:36px;border:1px solid #4c917d;border-radius:11px;background:#1c3b32;color:var(--accent);font-size:22px}.nav-label{font-size:13px;color:var(--muted);margin:26px 12px 8px}.nav-link{display:block;padding:9px 12px;border-left:2px solid transparent;border-radius:6px;color:var(--muted);margin:3px 0}.nav-link[aria-current]{background:var(--glow);border-color:var(--accent);color:var(--accent)}
+main{padding:36px clamp(22px,5vw,76px) 60px;min-width:0}.mast{background:radial-gradient(ellipse at 100% 0,#23443b,transparent 72%),var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(23px,4vw,45px);margin-bottom:23px}.mast h1{font-size:clamp(31px,5vw,55px);letter-spacing:-.06em;margin:0 0 5px;line-height:1.18}.mast p{margin:12px 0 0;color:var(--muted)}.status{color:var(--accent);margin-bottom:15px;font-size:14px}.controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:17px}.controls input{flex:1;min-width:150px}.primary{background:var(--accent);border-color:transparent;color:#13241e;font-weight:700}.primary:hover{background:#a7f0d5;color:#13241e}.list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:24px 0 11px}.list-head h2{font-size:18px;margin:0}.muted,.list-head output{color:var(--muted);font-size:14px}
+.entry{padding:20px 0;border-bottom:1px solid var(--line)}.entry:last-child{border-bottom:0}.stream{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 22px}.entry h3{margin:6px 0;font-size:19px;overflow-wrap:anywhere}.entry p{color:var(--muted);margin:6px 0;overflow-wrap:anywhere}.meta{display:flex;gap:8px 13px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--muted)}.chip{color:var(--accent);background:#213831;border-radius:5px;padding:1px 8px}.empty{padding:28px 0;color:var(--muted)}.pagination{display:flex;gap:12px;justify-content:center;margin:18px 0}.pagination a{border:1px solid var(--line);border-radius:8px;padding:6px 12px}.source-link{color:var(--accent);font-size:14px}
+@media(max-width:720px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line);padding:15px 14px}nav{display:flex;flex-wrap:wrap;align-items:center;gap:1px 7px}.brand{width:100%;margin:0 0 8px}.nav-label{display:none}.nav-link{padding:5px 6px;font-size:14px}main{padding:18px 14px 35px}.stream{padding:0 14px}}
+</style>
+</head>
+<body data-path="/" data-root="./">
+<div class="layout">
+<aside><nav aria-label="主导航">
+  <a class="brand" href="/"><span class="mark" aria-hidden="true">◉</span>AI 前沿雷达</a>
+  <a class="nav-link" href="/">全部动态</a><a class="nav-link" href="/search">搜索</a>
+  <div class="nav-label">专题</div>
+  <a class="nav-link" href="/topic/models">模型发布</a><a class="nav-link" href="/topic/video">视频生成</a>
+  <a class="nav-link" href="/topic/inference">推理部署</a><a class="nav-link" href="/topic/4dgs">4DGS</a>
+  <div class="nav-label">数据</div><a class="nav-link" href="/sources">采集来源</a>
+</nav></aside>
+<main>
+  <header class="mast"><div class="status" id="sync-status">正在读取采集状态</div><h1 id="heading">全部动态</h1><p id="subtitle">官方发布、模型权重、开源项目与作者论文。</p></header>
+  <form class="controls" id="filters" action="/search">
+    <input name="q" type="search" placeholder="搜索标题、摘要或来源" aria-label="关键词" maxlength="200">
+    <select name="kind" aria-label="内容类型"><option value="">全部类型</option><option>官方发布</option><option>模型与权重</option><option>项目更新</option><option>研究论文</option></select>
+    <select name="source" aria-label="来源"><option value="">全部来源</option></select>
+    <button class="primary">搜索</button>
+  </form>
+  <div class="list-head"><h2 id="list-heading">最新条目</h2><output id="count"></output></div>
+  <section class="stream" id="stream" aria-live="polite"><p class="empty">正在加载…</p></section>
+  <div class="pagination" id="pagination"></div>
+</main>
+</div>
+<script>
+const topics = {models:"模型发布",video:"视频生成",inference:"推理部署","4dgs":"4DGS"};
+const subtitles = {
+  models:"官方公告与模型仓库发布记录。",
+  video:"关注 MiniMax H3、Wan、ComfyUI 和视频生成研究。",
+  inference:"关注 SGLang、vLLM、量化和推理加速。",
+  "4dgs":"关注 4D Gaussian Splatting 与动态场景重建。"
+};
+const path = document.body.dataset.path;
+const root = document.body.dataset.root;
+const pageUrl = route => root + (route === "/" ? "" : route.slice(1) + "/");
+const topic = path.startsWith("/topic/") ? path.split("/")[2] : "";
+const params = new URLSearchParams(location.search);
+const get = id => document.getElementById(id);
+const stream = get("stream");
+const form = get("filters");
+const sourceView = path === "/sources";
+const heading = topics[topic] || ({"/search":"搜索","/sources":"采集来源"}[path]) || "全部动态";
+get("heading").textContent = heading;
+document.title = heading + " · AI 前沿雷达";
+get("subtitle").textContent = subtitles[topic] || ({
+  "/search":"在已采集的条目里查找关键词，并按来源或类型筛选。",
+  "/sources":"查看订阅地址、最近成功时间与采集异常。"
+}[path]) || get("subtitle").textContent;
+document.querySelectorAll("nav a").forEach(link => {
+  const route = link.getAttribute("href");
+  if (route === path && link.classList.contains("nav-link")) link.setAttribute("aria-current","page");
+  link.href = pageUrl(route);
+});
+form.hidden = sourceView;
+if (sourceView) form.style.display = "none";
+form.action = pageUrl(topic ? path : "/search");
+form.elements.q.value = params.get("q") || "";
+form.elements.kind.value = params.get("kind") || "";
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  const query = new URLSearchParams();
+  for (const [name, value] of new FormData(form)) if (value.trim()) query.set(name,value.trim());
+  location.href = form.action + (query.size ? "?" + query : "");
+});
+
+function node(tag, value, className) {
+  const el = document.createElement(tag);
+  if (value) el.textContent = value;
+  if (className) el.className = className;
+  return el;
+}
+function link(url, label, className) {
+  const el = node("a", label, className);
+  if (/^https?:\/\//i.test(url)) {
+    el.href = url;
+    el.target = "_blank";
+    el.rel = "noopener noreferrer";
+  }
+  return el;
+}
+function timestamp(value) {
+  if (!value) return "—";
+  return new Intl.DateTimeFormat("zh-CN", {
+    dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Shanghai"
+  }).format(new Date(value));
+}
+async function snapshot() {
+  const response = await fetch(root + "radar.json", {cache:"no-cache"});
+  if (!response.ok) throw Error(response.status);
+  return response.json();
+}
+function article(item) {
+  const row = node("article", "", "entry");
+  const meta = node("div", "", "meta");
+  meta.append(node("span", item.kind, "chip"), node("span", item.source),
+    node("span", item.published ? timestamp(item.published) : "收录于 " + timestamp(item.first_seen)));
+  const title = node("h3");
+  title.append(link(item.url, item.title));
+  row.append(meta,title);
+  if (item.summary) row.append(node("p",item.summary));
+  return row;
+}
+async function render() {
+  let data;
+  let status;
+  try {
+    data = await snapshot();
+    status = data.status;
+    for (const item of status.sources) {
+      const option = node("option",item.name);
+      option.value = item.name;
+      form.elements.source.append(option);
+    }
+    form.elements.source.value = params.get("source") || "";
+    const last = status.sources.map(s => s.success).filter(Boolean).sort().at(-1);
+    const failures = status.sources.filter(s => s.error).length;
+    get("sync-status").textContent = status.busy ? "正在采集" :
+      (last ? "最近成功 " + timestamp(last) : "尚无成功采集") +
+      " · 北京时间每日 " + status.time + " 调度" + (failures ? " · " + failures + " 个来源异常" : "");
+  } catch {
+    get("sync-status").textContent = "暂时无法读取采集状态";
+  }
+  if (sourceView) {
+    get("list-heading").textContent = "已配置来源";
+    if (!status) {
+      stream.replaceChildren(node("p","无法读取来源，请刷新页面。","empty"));
+      return;
+    }
+    get("count").textContent = status.sources.length + " 个来源";
+    stream.replaceChildren(...status.sources.map(s => {
+      const row = node("article", "", "entry");
+      row.append(node("span",s.kind,"chip"),node("h3",s.name),
+        node("p", s.error || (s.success ? "最近成功采集 " + s.count + " 条" : "等待首次采集")),
+        node("p","上次尝试 " + timestamp(s.checked) + " · 上次成功 " + timestamp(s.success)),
+        link(s.url,"打开源地址","source-link"));
+      return row;
+    }));
+    if (status.busy) setTimeout(() => location.reload(), 7000);
+    return;
+  }
+  try {
+    const query = new URLSearchParams(params);
+    const keywords = (query.get("q") || "").slice(0,200).toLowerCase().split(/\s+/).filter(Boolean).slice(0,8);
+    const kind = query.get("kind");
+    const source = query.get("source");
+    const items = data.items.filter(item =>
+      (!topic || item.topics.split(",").includes(topic)) &&
+      (!kind || item.kind === kind) && (!source || item.source === source) &&
+      keywords.every(word => [item.title,item.summary,item.source,item.kind].join(" ").toLowerCase().includes(word)));
+    const requested = Number.parseInt(query.get("page"),10);
+    const page = Math.max(1,Math.min(requested || 1, Math.ceil(items.length / 24)));
+    get("list-heading").textContent = path === "/search" ? "搜索结果" : "最新条目";
+    get("count").textContent = items.length + " 条";
+    const empty = status?.busy ? "正在等待首批条目入库…" :
+      (params.get("q") || params.get("kind") || params.get("source") || topic) ?
+        "没有匹配条目，可以换个关键词或查看其他专题。" : "暂无条目，请到采集来源查看同步状态。";
+    stream.replaceChildren(...(items.length ? items.slice((page - 1) * 24,page * 24).map(article) : [node("p",empty,"empty")]));
+    for (const [show, label, target] of [[page > 1,"上一页",page - 1],[page * 24 < items.length,"下一页",page + 1]]) {
+      if (!show) continue;
+      query.set("page",target);
+      const next = node("a",label);
+      next.href = pageUrl(path) + "?" + query;
+      get("pagination").append(next);
+    }
+    if (status?.busy) setTimeout(() => location.reload(), 7000);
+  } catch {
+    stream.replaceChildren(node("p","无法读取条目，请刷新页面。","empty"));
+  }
+}
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+[
+  {"name":"OpenAI","type":"feed","kind":"官方发布","url":"https://openai.com/news/rss.xml"},
+  {"name":"Google DeepMind","type":"feed","kind":"官方发布","url":"https://deepmind.google/blog/rss.xml"},
+  {"name":"Hugging Face Blog","type":"feed","kind":"官方发布","url":"https://huggingface.co/blog/feed.xml"},
+  {"name":"MiniMaxAI","type":"hub","kind":"模型与权重","url":"https://huggingface.co/api/models?author=MiniMaxAI&sort=createdAt&direction=-1&limit=20"},
+  {"name":"Wan-AI","type":"hub","kind":"模型与权重","url":"https://huggingface.co/api/models?author=Wan-AI&sort=createdAt&direction=-1&limit=20"},
+  {"name":"Qwen","type":"hub","kind":"模型与权重","url":"https://huggingface.co/api/models?author=Qwen&sort=createdAt&direction=-1&limit=20"},
+  {"name":"SGLang","type":"feed","kind":"项目更新","topic":"inference","url":"https://github.com/sgl-project/sglang/releases.atom"},
+  {"name":"vLLM","type":"feed","kind":"项目更新","topic":"inference","url":"https://github.com/vllm-project/vllm/releases.atom"},
+  {"name":"ComfyUI","type":"feed","kind":"项目更新","topic":"video","url":"https://github.com/Comfy-Org/ComfyUI/releases.atom"},
+  {"name":"arXiv · 4DGS","type":"feed","kind":"研究论文","topic":"4dgs","url":"https://export.arxiv.org/api/query?search_query=all%3A%224d+gaussian+splatting%22+OR+all%3A%224dgs%22+OR+all%3A%22dynamic+gaussian+splatting%22&sortBy=submittedDate&sortOrder=descending&max_results=30"}
+]
