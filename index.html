@@ -10,6 +10,7 @@
 .layout{max-width:1440px;margin:auto;display:grid;grid-template-columns:245px minmax(0,1fr);min-height:100vh}aside{border-right:1px solid var(--line);padding:30px 20px;background:#12171d}nav{position:sticky;top:30px}.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:19px;margin:0 8px 34px}.mark{display:grid;place-items:center;width:36px;height:36px;border:1px solid #4c917d;border-radius:11px;background:#1c3b32;color:var(--accent);font-size:22px}.nav-label{font-size:13px;color:var(--muted);margin:26px 12px 8px}.nav-link{display:block;padding:9px 12px;border-left:2px solid transparent;border-radius:6px;color:var(--muted);margin:3px 0}.nav-link[aria-current]{background:var(--glow);border-color:var(--accent);color:var(--accent)}
 main{padding:36px clamp(22px,5vw,76px) 60px;min-width:0}.mast{background:radial-gradient(ellipse at 100% 0,#23443b,transparent 72%),var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(23px,4vw,45px);margin-bottom:23px}.mast h1{font-size:clamp(31px,5vw,55px);letter-spacing:-.06em;margin:0 0 5px;line-height:1.18}.mast p{margin:12px 0 0;color:var(--muted)}.status{color:var(--accent);margin-bottom:15px;font-size:14px}.controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:17px}.controls input{flex:1;min-width:150px}.primary{background:var(--accent);border-color:transparent;color:#13241e;font-weight:700}.primary:hover{background:#a7f0d5;color:#13241e}.list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:24px 0 11px}.list-head h2{font-size:18px;margin:0}.muted,.list-head output{color:var(--muted);font-size:14px}
 .entry{padding:20px 0;border-bottom:1px solid var(--line)}.entry:last-child{border-bottom:0}.stream{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 22px}.entry h3{margin:6px 0;font-size:19px;overflow-wrap:anywhere}.entry p{color:var(--muted);margin:6px 0;overflow-wrap:anywhere}.meta{display:flex;gap:8px 13px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--muted)}.chip{color:var(--accent);background:#213831;border-radius:5px;padding:1px 8px}.empty{padding:28px 0;color:var(--muted)}.pagination{display:flex;gap:12px;justify-content:center;margin:18px 0}.pagination a{border:1px solid var(--line);border-radius:8px;padding:6px 12px}.source-link{color:var(--accent);font-size:14px}
+.digest{border:1px solid var(--line);border-radius:16px;background:var(--panel);margin:0 0 24px;padding:18px 22px}.digest h2{margin:0 0 4px}.digest .entry h3{font-size:clamp(19px,2.4vw,26px)}.entry .lead{color:var(--text)}.entry details{margin:10px 0;color:var(--muted)}.entry summary{color:var(--accent);cursor:pointer}.entry ul{padding-inline-start:23px}.entry .source-link{display:inline-block;margin-top:6px}
 @media(max-width:720px){.layout{display:block}aside{border-right:0;border-bottom:1px solid var(--line);padding:15px 14px}nav{display:flex;flex-wrap:wrap;align-items:center;gap:1px 7px}.brand{width:100%;margin:0 0 8px}.nav-label{display:none}.nav-link{padding:5px 6px;font-size:14px}main{padding:18px 14px 35px}.stream{padding:0 14px}}
 </style>
 </head>
@@ -17,14 +18,18 @@ main{padding:36px clamp(22px,5vw,76px) 60px;min-width:0}.mast{background:radial-
 <div class="layout">
 <aside><nav aria-label="主导航">
   <a class="brand" href="/"><span class="mark" aria-hidden="true">◉</span>AI 前沿雷达</a>
-  <a class="nav-link" href="/">全部动态</a><a class="nav-link" href="/search">搜索</a>
+  <a class="nav-link" href="/">首页</a><a class="nav-link" href="/search">搜索</a>
   <div class="nav-label">专题</div>
   <a class="nav-link" href="/topic/models">模型发布</a><a class="nav-link" href="/topic/video">视频生成</a>
   <a class="nav-link" href="/topic/inference">推理部署</a><a class="nav-link" href="/topic/4dgs">4DGS</a>
   <div class="nav-label">数据</div><a class="nav-link" href="/sources">采集来源</a>
 </nav></aside>
 <main>
-  <header class="mast"><div class="status" id="sync-status">正在读取采集状态</div><h1 id="heading">全部动态</h1><p id="subtitle">官方发布、模型权重、开源项目与作者论文。</p></header>
+  <header class="mast"><div class="status" id="sync-status">正在读取采集状态</div><h1 id="heading">全部动态</h1><p id="subtitle">读懂 AI 新进展，查看发布内容、应用价值和原始出处。</p></header>
+  <section class="digest" id="digest" hidden aria-labelledby="digest-title">
+    <h2 id="digest-title">中文精选</h2>
+    <div id="digest-items"></div>
+  </section>
   <form class="controls" id="filters" action="/search">
     <input name="q" type="search" placeholder="搜索标题、摘要或来源" aria-label="关键词" maxlength="200">
     <select name="kind" aria-label="内容类型"><option value="">全部类型</option><option>官方发布</option><option>模型与权重</option><option>项目更新</option><option>研究论文</option></select>
@@ -53,7 +58,7 @@ const get = id => document.getElementById(id);
 const stream = get("stream");
 const form = get("filters");
 const sourceView = path === "/sources";
-const heading = topics[topic] || ({"/search":"搜索","/sources":"采集来源"}[path]) || "全部动态";
+const heading = topics[topic] || ({"/search":"搜索","/sources":"采集来源"}[path]) || "前沿速读";
 get("heading").textContent = heading;
 document.title = heading + " · AI 前沿雷达";
 get("subtitle").textContent = subtitles[topic] || ({
@@ -109,9 +114,32 @@ function article(item) {
   meta.append(node("span", item.kind, "chip"), node("span", item.source),
     node("span", item.published ? timestamp(item.published) : "收录于 " + timestamp(item.first_seen)));
   const title = node("h3");
-  title.append(link(item.url, item.title));
+  const note = item.editorial;
+  title.textContent = note ? note.title : item.title;
   row.append(meta,title);
-  if (item.summary) row.append(node("p",item.summary));
+  if (note) {
+    row.append(node("p",note.lead,"lead"));
+    if (note.takeaways.length || note.relevance || note.limits) {
+      const details = node("details");
+      details.append(node("summary","查看要点与应用"));
+      if (note.takeaways.length) {
+        const list = node("ul");
+        list.append(...note.takeaways.map(point => node("li",point)));
+        details.append(list);
+      }
+      if (note.relevance) details.append(node("p","值得关注 · " + note.relevance));
+      if (note.limits) details.append(node("p","尚待确认 · " + note.limits));
+      row.append(details);
+    }
+  } else {
+    row.append(node("p","中文解读暂缺","muted"));
+    if (item.summary) {
+      const details = node("details");
+      details.append(node("summary","查看来源摘要"),node("p",item.summary));
+      row.append(details);
+    }
+  }
+  row.append(link(item.url,"阅读原文 ↗","source-link"));
   return row;
 }
 async function render() {
@@ -153,6 +181,12 @@ async function render() {
     return;
   }
   try {
+    if (path === "/" && !params.size) {
+      const featured = data.items.filter(item => item.editorial).slice(0,3);
+      get("digest").hidden = false;
+      get("digest-items").replaceChildren(...(featured.length ? featured.map(article) :
+        [node("p","中文解读尚未生成。","muted")]));
+    }
     const query = new URLSearchParams(params);
     const keywords = (query.get("q") || "").slice(0,200).toLowerCase().split(/\s+/).filter(Boolean).slice(0,8);
     const kind = query.get("kind");
@@ -160,7 +194,7 @@ async function render() {
     const items = data.items.filter(item =>
       (!topic || item.topics.split(",").includes(topic)) &&
       (!kind || item.kind === kind) && (!source || item.source === source) &&
-      keywords.every(word => [item.title,item.summary,item.source,item.kind].join(" ").toLowerCase().includes(word)));
+      keywords.every(word => [item.title,item.summary,item.source,item.kind,item.editorial?.title,item.editorial?.lead,...(item.editorial?.takeaways || []),item.editorial?.relevance,item.editorial?.limits].join(" ").toLowerCase().includes(word)));
     const requested = Number.parseInt(query.get("page"),10);
     const page = Math.max(1,Math.min(requested || 1, Math.ceil(items.length / 24)));
     get("list-heading").textContent = path === "/search" ? "搜索结果" : "最新条目";

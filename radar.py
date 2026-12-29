@@ -135,7 +135,7 @@ def load_source(source, proxy):
             topics.add(source["topic"])
         if source["type"] == "hub":
             topics.add("models")
-        result.append((url, title, summary[:520], date(published), source["name"],
+        result.append((url, title, summary[:4500], date(published), source["name"],
                        source["kind"], ",".join(sorted(topics))))
     return result
 
