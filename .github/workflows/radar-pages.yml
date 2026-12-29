@@ -35,6 +35,9 @@ jobs:
           fi
       - name: Collect and build static pages
         env:
+          RADAR_LLM_API_KEY: ${{ secrets.RADAR_LLM_API_KEY }}
+          RADAR_LLM_MODEL: ${{ vars.RADAR_LLM_MODEL }}
+          RADAR_LLM_BASE_URL: ${{ vars.RADAR_LLM_BASE_URL || 'https://api.openai.com/v1' }}
           RADAR_PROXY: ${{ secrets.RADAR_PROXY }}
         run: python3 build_pages.py --db "$RUNNER_TEMP/radar-state/radar.sqlite3"
       - name: Save collected history
