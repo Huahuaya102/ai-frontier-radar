@@ -3,6 +3,9 @@ import concurrent.futures
 import hashlib
 import json
 import os
+import re
+from urllib.error import HTTPError
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 import radar
@@ -32,9 +35,30 @@ def valid(note):
     )
 
 
+def api_base():
+    return (os.getenv("RADAR_LLM_BASE_URL", "").strip() or "https://api.openai.com/v1").rstrip("/")
+
+
+def http_error_details(error):
+    # Only log provider codes, never the raw response or request headers.
+    raw = error.read(16384).decode("utf-8", errors="replace")
+    try:
+        payload = json.loads(raw)
+        detail = payload.get("error") if isinstance(payload, dict) else None
+        if isinstance(detail, dict):
+            codes = [str(detail.get(field) or "") for field in ("type", "code")]
+            return " / ".join(code for code in codes if re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", code))
+    except ValueError:
+        pass
+    if "cloudflare" in raw.lower() or error.headers.get("cf-mitigated") == "challenge":
+        match = re.search(r"\berror(?: code)?[ :]+(1\d{3})\b", raw, re.I)
+        return "Cloudflare" + (" " + match.group(1) if match else "")
+    return "no_provider_error_code"
+
+
 def generate(item, key, model):
     source = {field: item[field] for field in ("source", "kind", "title", "summary", "url")}
-    base = os.getenv("RADAR_LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+    base = api_base()
     body = {
         "model": model,
         "messages": [
@@ -45,6 +69,7 @@ def generate(item, key, model):
     }
     request = Request(base + "/chat/completions", data=json.dumps(body).encode(), headers={
         "Authorization": "Bearer " + key, "Content-Type": "application/json",
+        "Accept": "application/json", "User-Agent": "AI-Frontier-Radar/1.0",
     })
     with urlopen(request, timeout=30) as response:
         result = json.load(response)
@@ -76,6 +101,7 @@ def attach(items, update):
 
     if not (key and update and pending):
         return
+    print(f"Editorial API: {urlsplit(api_base()).hostname}; model: {model}; pending: {len(pending)}")
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         jobs = {pool.submit(generate, item, key, model): (item, fingerprint)
                 for item, fingerprint in pending}
@@ -83,6 +109,9 @@ def attach(items, update):
             item, fingerprint = jobs[job]
             try:
                 note = job.result()
+            except HTTPError as exc:
+                print(f"Editorial API error HTTP {exc.code}: {http_error_details(exc)}")
+                continue
             except Exception as exc:
                 print(f"中文解读生成失败（{getattr(exc, 'code', type(exc).__name__)}）")
                 continue
