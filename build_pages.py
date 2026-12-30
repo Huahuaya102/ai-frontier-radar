@@ -3,7 +3,6 @@ import datetime as dt
 import json
 from pathlib import Path
 
-import editorial
 import radar
 
 ROOT = Path(__file__).resolve().parent
@@ -24,7 +23,6 @@ def build(output, update, proxy):
             SELECT * FROM items WHERE coalesce(published, first_seen) >= ?
             ORDER BY coalesce(published, first_seen) DESC, url LIMIT 5000
         """, (cutoff,))]
-    editorial.attach(items, update)
     snapshot = {"items": items, "status": {
         "sources": [{**source, **records.get(source["name"], {})} for source in sources],
         "busy": False, "time": UPDATE_TIME, "timezone": "Asia/Shanghai",

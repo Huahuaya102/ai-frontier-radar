@@ -25,14 +25,14 @@ main{padding:36px clamp(22px,5vw,76px) 60px;min-width:0}.mast{background:radial-
   <div class="nav-label">数据</div><a class="nav-link" href="/sources">采集来源</a>
 </nav></aside>
 <main>
-  <header class="mast"><div class="status" id="sync-status">正在读取采集状态</div><h1 id="heading">全部动态</h1><p id="subtitle">读懂 AI 新进展，查看发布内容、应用价值和原始出处。</p></header>
+  <header class="mast"><div class="status" id="sync-status">正在读取采集状态</div><h1 id="heading">全部动态</h1><p id="subtitle">中文媒体报道、官方发布与研究论文。</p></header>
   <section class="digest" id="digest" hidden aria-labelledby="digest-title">
-    <h2 id="digest-title">中文精选</h2>
+    <h2 id="digest-title">中文媒体报道</h2>
     <div id="digest-items"></div>
   </section>
   <form class="controls" id="filters" action="/search">
     <input name="q" type="search" placeholder="搜索标题、摘要或来源" aria-label="关键词" maxlength="200">
-    <select name="kind" aria-label="内容类型"><option value="">全部类型</option><option>官方发布</option><option>模型与权重</option><option>项目更新</option><option>研究论文</option></select>
+    <select name="kind" aria-label="内容类型"><option value="">全部类型</option><option>中文报道</option><option>官方发布</option><option>模型与权重</option><option>项目更新</option><option>研究论文</option></select>
     <select name="source" aria-label="来源"><option value="">全部来源</option></select>
     <button class="primary">搜索</button>
   </form>
@@ -114,30 +114,15 @@ function article(item) {
   meta.append(node("span", item.kind, "chip"), node("span", item.source),
     node("span", item.published ? timestamp(item.published) : "收录于 " + timestamp(item.first_seen)));
   const title = node("h3");
-  const note = item.editorial;
-  title.textContent = note ? note.title : item.title;
+
+  title.append(link(item.url, item.title));
   row.append(meta,title);
-  if (note) {
-    row.append(node("p",note.lead,"lead"));
-    if (note.takeaways.length || note.relevance || note.limits) {
-      const details = node("details");
-      details.append(node("summary","查看要点与应用"));
-      if (note.takeaways.length) {
-        const list = node("ul");
-        list.append(...note.takeaways.map(point => node("li",point)));
-        details.append(list);
-      }
-      if (note.relevance) details.append(node("p","值得关注 · " + note.relevance));
-      if (note.limits) details.append(node("p","尚待确认 · " + note.limits));
-      row.append(details);
-    }
-  } else {
-    row.append(node("p","中文解读暂缺","muted"));
-    if (item.summary) {
-      const details = node("details");
-      details.append(node("summary","查看来源摘要"),node("p",item.summary));
-      row.append(details);
-    }
+  if (item.kind === "中文报道") {
+    if (item.summary && item.summary !== item.title) row.append(node("p", item.summary, "lead"));
+  } else if (item.summary) {
+    const details = node("details");
+    details.append(node("summary","查看来源摘要"),node("p",item.summary));
+    row.append(details);
   }
   row.append(link(item.url,"阅读原文 ↗","source-link"));
   return row;
@@ -182,10 +167,13 @@ async function render() {
   }
   try {
     if (path === "/" && !params.size) {
-      const featured = data.items.filter(item => item.editorial).slice(0,3);
+      const featured = data.items.filter(item => item.kind === "中文报道").slice(0,5);
       get("digest").hidden = false;
+      const more = node("a","全部中文报道 →","source-link");
+      more.href = pageUrl("/search") + "?kind=" + encodeURIComponent("中文报道");
+      get("digest").append(more);
       get("digest-items").replaceChildren(...(featured.length ? featured.map(article) :
-        [node("p","中文解读尚未生成。","muted")]));
+        [node("p","暂未收录中文报道，可在「采集来源」查看订阅状态。","muted")]));
     }
     const query = new URLSearchParams(params);
     const keywords = (query.get("q") || "").slice(0,200).toLowerCase().split(/\s+/).filter(Boolean).slice(0,8);
@@ -194,7 +182,7 @@ async function render() {
     const items = data.items.filter(item =>
       (!topic || item.topics.split(",").includes(topic)) &&
       (!kind || item.kind === kind) && (!source || item.source === source) &&
-      keywords.every(word => [item.title,item.summary,item.source,item.kind,item.editorial?.title,item.editorial?.lead,...(item.editorial?.takeaways || []),item.editorial?.relevance,item.editorial?.limits].join(" ").toLowerCase().includes(word)));
+      keywords.every(word => [item.title,item.summary,item.source,item.kind].join(" ").toLowerCase().includes(word)));
     const requested = Number.parseInt(query.get("page"),10);
     const page = Math.max(1,Math.min(requested || 1, Math.ceil(items.length / 24)));
     get("list-heading").textContent = path === "/search" ? "搜索结果" : "最新条目";

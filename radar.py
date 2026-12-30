@@ -13,10 +13,10 @@ from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parent
 TOPICS = {
-    "models": ("模型发布", r"language model|reasoning model|gpt|gemini|claude|qwen|llama|deepseek|foundation model"),
-    "video": ("视频生成", r"video generation|image.to.video|text.to.video|lightx2v|minimax.h3|wan2|ref2va|fl2va|comfyui|video diffusion"),
-    "inference": ("推理部署", r"sglang|vllm|flashattention|quantiz|inference serving|tensor parallel|cache.dit|inference acceleration"),
-    "4dgs": ("4DGS", r"4dgs|gaussian splatting|gaussian splats|dynamic gaussian"),
+    "models": ("模型发布", r"大模型|通义千问|语言模型|language model|reasoning model|gpt|gemini|claude|qwen|llama|deepseek|foundation model"),
+    "video": ("视频生成", r"视频生成|文生视频|图生视频|视频大模型|video generation|image.to.video|text.to.video|lightx2v|minimax.h3|wan2|ref2va|fl2va|comfyui|video diffusion"),
+    "inference": ("推理部署", r"推理加速|模型量化|推理部署|sglang|vllm|flashattention|quantiz|inference serving|tensor parallel|cache.dit|inference acceleration"),
+    "4dgs": ("4DGS", r"动态高斯|高斯泼溅|高斯溅射|4dgs|gaussian splatting|gaussian splats|dynamic gaussian"),
 }
 DB = ROOT / "data" / "radar.sqlite3"
 UTC = dt.timezone.utc
@@ -135,13 +135,28 @@ def load_source(source, proxy):
             topics.add(source["topic"])
         if source["type"] == "hub":
             topics.add("models")
+        if source["kind"] == "中文报道":
+            if source["name"] == "爱范儿" and not (topics or AI_NEWS.search(title + " " + summary[:200])):
+                continue
+            summary = summary[:160] + ("…" if len(summary) > 160 else "")
         result.append((url, title, summary[:4500], date(published), source["name"],
                        source["kind"], ",".join(sorted(topics))))
     return result
 
 
+MEDIA = [
+    {"name": "量子位", "type": "feed", "kind": "中文报道", "url": "https://www.qbitai.com/feed"},
+    {"name": "爱范儿", "type": "feed", "kind": "中文报道", "url": "https://www.ifanr.com/feed"},
+]
+AI_NEWS = re.compile(
+    r"(?<![a-z])ai(?![a-z])|人工智能|智能体|大模型|多模态|生成式|具身智能|机器学习|深度学习|"
+    r"OpenAI|ChatGPT|Claude|Gemini|DeepSeek|通义千问|豆包|文生视频|图生视频|世界模型|高斯泼溅",
+    re.I,
+)
+
+
 def sources():
-    return json.loads((ROOT / "sources.json").read_text(encoding="utf-8"))
+    return json.loads((ROOT / "sources.json").read_text(encoding="utf-8")) + MEDIA
 
 
 def sync(config, selected):
